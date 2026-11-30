@@ -1,5 +1,7 @@
 using System.Text;
 using Dapper;
+using Lib.Net.Http.WebPush;
+using Lib.Net.Http.WebPush.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -7,6 +9,7 @@ using Npgsql;
 using PrestQR_API.Auth;
 using PrestQR_API.Data;
 using PrestQR_API.Middleware;
+using PrestQR_API.Models;
 using PrestQR_API.Repositories;
 using PrestQR_API.Services;
 
@@ -65,6 +68,27 @@ namespace PrestQR_API
                 });
             builder.Services.AddAuthorization();
 
+            // Notificaciones push (Web Push con claves VAPID). Sin claves la API funciona igual:
+            // guarda el historial de notificaciones pero no las envía al celular.
+            var notificaciones = builder.Configuration.GetSection(NotificacionesOpciones.Seccion).Get<NotificacionesOpciones>() ?? new NotificacionesOpciones();
+            if (notificaciones.PushConfigurado)
+            {
+                try
+                {
+                    using var _ = new VapidAuthentication(notificaciones.VapidClavePublica, notificaciones.VapidClavePrivada)
+                    {
+                        Subject = notificaciones.VapidAsunto
+                    };
+                }
+                catch (ArgumentException e)
+                {
+                    throw new InvalidOperationException(
+                        $"Las claves de 'Notificaciones' no son válidas ({e.Message}). Genera un par nuevo con: dotnet fsi scripts/generar-vapid.fsx", e);
+                }
+            }
+            builder.Services.Configure<NotificacionesOpciones>(builder.Configuration.GetSection(NotificacionesOpciones.Seccion));
+            builder.Services.AddHttpClient<PushServiceClient>();
+
             // CORS: permite que la PWA (otro origen) consuma la API desde el navegador.
             // En desarrollo se acepta cualquier puerto de localhost; en producción solo los orígenes configurados.
             builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
@@ -100,6 +124,7 @@ namespace PrestQR_API
             builder.Services.AddScoped<IPrestamoRepository, PrestamoRepository>();
             builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
             builder.Services.AddScoped<IEstadisticasRepository, EstadisticasRepository>();
+            builder.Services.AddScoped<INotificacionRepository, NotificacionRepository>();
 
             // Servicios (reglas de negocio)
             builder.Services.AddScoped<IAuthService, AuthService>();
@@ -107,6 +132,7 @@ namespace PrestQR_API
             builder.Services.AddScoped<IEquipoService, EquipoService>();
             builder.Services.AddScoped<IAlumnoService, AlumnoService>();
             builder.Services.AddScoped<IPrestamoService, PrestamoService>();
+            builder.Services.AddScoped<INotificacionService, NotificacionService>();
 
             var app = builder.Build();
 

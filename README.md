@@ -116,6 +116,9 @@ En Render las claves se definen como **variables de entorno** (`:` se escribe `_
 | `ConnectionStrings__PrestQR` | Sí | `Host=<host>.neon.tech;Database=PrestQR;Username=<usuario>;Password=<contraseña>;SSL Mode=Require` |
 | `Jwt__Clave` | Sí | Cadena aleatoria de 32 caracteres o más |
 | `Cors__OrigenesPermitidos__0` | Sí | URL pública de la PWA, por ejemplo `https://prestqr-pwa.onrender.com` |
+| `Notificaciones__VapidClavePublica` | Para push | Salida de `dotnet fsi scripts/generar-vapid.fsx` |
+| `Notificaciones__VapidClavePrivada` | Para push | Salida de `dotnet fsi scripts/generar-vapid.fsx` (secreta) |
+| `Notificaciones__ClaveCron` | Para recordatorios | Salida de `dotnet fsi scripts/generar-vapid.fsx` (secreta) |
 | `Jwt__MinutosExpiracion` | No | `480` (valor por defecto) |
 | `ASPNETCORE_ENVIRONMENT` | No | `Production` (valor por defecto en el contenedor) |
 
@@ -127,6 +130,32 @@ docker run -p 8080:8080 -e ConnectionStrings__PrestQR="<cadena>" -e Jwt__Clave="
 ```
 
 La API queda en http://localhost:8080.
+
+## Notificaciones push
+
+El alumno recibe avisos en su celular cuando se **registra un préstamo**, cuando se **registra la devolución**,
+**un día antes** de la fecha límite y cuando el préstamo **se vence**. Todos se guardan en la tabla `notificaciones`
+(pestaña "Notificaciones" de la PWA) aunque el push no llegue.
+
+1. **Tablas:** ejecuta `database/notificaciones.sql` una vez sobre la base de datos (en Neon: SQL Editor).
+2. **Claves:** `dotnet fsi scripts/generar-vapid.fsx` y copia las tres variables a Render (o a `appsettings.Development.json`
+   dentro de una sección `"Notificaciones"`). Genéralas una sola vez: si cambian, los alumnos tienen que reactivar las notificaciones.
+   Sin claves VAPID la API funciona igual, pero no envía push.
+3. **Recordatorios diarios (D-P5):** en [cron-job.org](https://cron-job.org) crea un trabajo:
+   - URL: `https://prestqr.onrender.com/api/recordatorios`, método **POST**.
+   - Encabezado `X-Clave-Cron` con el valor de `Notificaciones__ClaveCron`.
+   - Horario: todos los días a las 08:00 (zona `America/Hermosillo`).
+   - Crea un **segundo trabajo igual 10 minutos después**: Render gratis tarda ~1 min en despertar y el primero puede
+     agotar su tiempo de espera. No se duplican avisos: cada préstamo recibe un solo recordatorio y un solo aviso de vencido.
+
+| Endpoint | Rol | Uso |
+|---|---|---|
+| `GET /api/notificaciones` | alumno | Últimas 50 notificaciones |
+| `PATCH /api/notificaciones/leidas` | alumno | Marca todas como leídas |
+| `GET /api/notificaciones/clave-publica` | alumno | Clave VAPID pública (null si no hay push) |
+| `POST /api/notificaciones/suscripcion` | alumno | Registra el celular (`PushSubscription.toJSON()`) |
+| `DELETE /api/notificaciones/suscripcion` | alumno | Da de baja el celular (`{ "endpoint": "..." }`) |
+| `POST /api/recordatorios` | cron (`X-Clave-Cron`) | Envía recordatorios y avisos de vencido |
 
 ## Integración y despliegue continuos
 

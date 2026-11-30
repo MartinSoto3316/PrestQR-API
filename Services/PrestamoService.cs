@@ -8,15 +8,17 @@ namespace PrestQR_API.Services
     /// <summary>
     /// Las reglas de préstamo y devolución (equipo disponible, préstamo activo, fecha límite)
     /// se validan de forma atómica en fn_registrar_prestamo y fn_registrar_devolucion.
-    /// Aquí se validan los filtros y, más adelante, se enviarán las notificaciones al alumno.
+    /// Aquí se validan los filtros y se envían las notificaciones al alumno.
     /// </summary>
     public class PrestamoService : IPrestamoService
     {
         private readonly IPrestamoRepository _prestamos;
+        private readonly INotificacionService _notificaciones;
 
-        public PrestamoService(IPrestamoRepository prestamos)
+        public PrestamoService(IPrestamoRepository prestamos, INotificacionService notificaciones)
         {
             _prestamos = prestamos;
+            _notificaciones = notificaciones;
         }
 
         public Task<IEnumerable<Prestamo>> ListarAsync(PrestamoFiltro filtro)
@@ -44,16 +46,19 @@ namespace PrestQR_API.Services
                 request.FechaLimite!.Value,
                 string.IsNullOrWhiteSpace(request.Observaciones) ? null : request.Observaciones.Trim());
 
-            // TODO (notificaciones): avisar al alumno "Tu préstamo fue registrado…"
-            return await ObtenerAsync(id);
+            var prestamo = await ObtenerAsync(id);
+            // Después de guardar: si el aviso falla, el préstamo ya quedó registrado.
+            await _notificaciones.AvisarPrestamoRegistradoAsync(prestamo);
+            return prestamo;
         }
 
         public async Task<Prestamo> RegistrarDevolucionAsync(int id)
         {
             await _prestamos.RegistrarDevolucionAsync(id);
 
-            // TODO (notificaciones): avisar al alumno "La devolución fue registrada…"
-            return await ObtenerAsync(id);
+            var prestamo = await ObtenerAsync(id);
+            await _notificaciones.AvisarDevolucionAsync(prestamo);
+            return prestamo;
         }
     }
 }

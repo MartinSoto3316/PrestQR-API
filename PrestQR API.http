@@ -96,3 +96,24 @@ Accept: application/json
 POST {{PrestQR_API_HostAddress}}/api/prestamos/1/devolucion
 
 ###
+
+### ---------- Notificaciones (con token de alumno) ----------
+
+GET {{PrestQR_API_HostAddress}}/api/notificaciones
+Accept: application/json
+
+###
+
+GET {{PrestQR_API_HostAddress}}/api/notificaciones/clave-publica
+Accept: application/json
+
+###
+
+PATCH {{PrestQR_API_HostAddress}}/api/notificaciones/leidas
+
+### ---------- Recordatorios (lo llama el cron diario, sin token) ----------
+
+POST {{PrestQR_API_HostAddress}}/api/recordatorios
+X-Clave-Cron: <valor de Notificaciones:ClaveCron>
+
+###
