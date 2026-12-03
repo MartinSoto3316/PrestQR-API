@@ -6,5 +6,6 @@ namespace PrestQR_API.Services
     {
         Task<LoginResponse> LoginAsync(LoginRequest request);
         Task<UsuarioSesion> ObtenerSesionAsync(int usuarioId);
+        Task CambiarPasswordAsync(int usuarioId, CambiarPasswordRequest request);
     }
 }

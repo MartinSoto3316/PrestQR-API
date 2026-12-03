@@ -36,7 +36,8 @@ Auth/            Opciones y claims del JWT
 Middleware/      Traducción de errores a respuestas ProblemDetails (400/401/404/409)
 Exceptions/      Excepciones de negocio
 Data/            Configuración de Dapper (DateOnly)
-database/        schema.sql (tablas, restricciones, funciones) y seed.sql (datos de prueba)
+database/        schema.sql (tablas, restricciones, funciones), admin-perfil.sql, nombre-en-usuarios.sql,
+                 notificaciones.sql y seed.sql (datos de prueba)
 scripts/         generar-hash.fsx (hash BCrypt para crear usuarios)
 .circleci/       Pipeline: build → imagen Docker → despliegue en Render
 ```
@@ -69,10 +70,40 @@ Crea las tablas, restricciones y funciones, y después carga los datos de prueba
 
 ```bash
 psql "postgresql://postgres:postgres@localhost:5432/prestqr" -f database/schema.sql
+psql "postgresql://postgres:postgres@localhost:5432/prestqr" -f database/admin-perfil.sql
+psql "postgresql://postgres:postgres@localhost:5432/prestqr" -f database/nombre-en-usuarios.sql
 psql "postgresql://postgres:postgres@localhost:5432/prestqr" -f database/seed.sql
 ```
 
-> Sin `psql` instalado: abre cada archivo en pgAdmin, DBeaver o el SQL Editor de Neon y ejecútalo completo (primero `schema.sql`, luego `seed.sql`).
+> Sin `psql` instalado: abre cada archivo en pgAdmin, DBeaver o el SQL Editor de Neon y ejecútalo completo, en ese orden.
+
+> **Base de datos que ya existía:** ejecuta los scripts que le falten, en orden: `admin-perfil.sql`
+> (agrega `usuarios.nombre` y `fn_crear_admin`) y `nombre-en-usuarios.sql` (mueve el nombre de los alumnos a
+> `usuarios` y quita `alumnos.nombre`). Despliega la API nueva **y en seguida** corre `nombre-en-usuarios.sql`:
+> la API anterior todavía lee `alumnos.nombre`.
+
+**Dónde vive cada dato de una persona:** `usuarios` guarda la cuenta y el nombre (de admins y alumnos);
+`alumnos` guarda solo lo propio del alumno (matrícula y carrera). La columna `rol` aparece también en
+`alumnos` y como `rol_admin` en `prestamos` a propósito: junto con la llave foránea compuesta `(usuario_id, rol)`
+garantiza en la base que solo un usuario alumno tenga fila en `alumnos` y que solo un admin registre préstamos.
+
+### Administradores
+
+Los administradores **no se crean desde la app** (no existe un endpoint para eso, a propósito). Se crean en la base de datos:
+
+```bash
+dotnet fsi scripts/generar-hash.fsx "ContraseñaSegura"
+```
+
+```sql
+SELECT public.fn_crear_admin('encargado@escuela.edu.mx', '<hash del paso anterior>', 'Nombre Apellido');
+```
+
+- Para ponerle nombre a un admin que ya existía: `UPDATE public.usuarios SET nombre = 'Nombre Apellido' WHERE email = '...';`
+- Para desactivarlo: `UPDATE public.usuarios SET activo = false WHERE email = '...';`
+- Cada usuario (admin o alumno) cambia su contraseña desde **Perfil → Cambiar mi contraseña** (`PATCH /api/auth/password`).
+- El admin de `seed.sql` (`admin@prestqr.test`) tiene una contraseña publicada en el repositorio:
+  en la base de la demo o de producción, crea un admin propio y desactiva ese.
 
 ### 3. Configurar la API
 

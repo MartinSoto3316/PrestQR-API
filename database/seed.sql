@@ -1,6 +1,7 @@
 -- =====================================================================
 -- PrestQR · Datos de prueba
--- Ejecutar UNA sola vez, después de database/schema.sql, en una base de datos vacía.
+-- Ejecutar UNA sola vez, en una base de datos vacía, después de database/schema.sql,
+-- database/admin-perfil.sql y database/nombre-en-usuarios.sql.
 --
 -- Usuarios de prueba (todos con la contraseña: PrestQR-Demo-2026)
 --   admin@prestqr.test    → administrador
@@ -14,8 +15,7 @@
 BEGIN;
 
 -- Administrador
-INSERT INTO public.usuarios (email, password_hash, rol, activo)
-VALUES ('admin@prestqr.test', '$2a$11$9b2uxYJVOgxZjJ7Zw850ruIUJvonwZknrC42r1kba2YdkAEZ1Kl0m', 'admin', true);
+SELECT public.fn_crear_admin('admin@prestqr.test', '$2a$11$9b2uxYJVOgxZjJ7Zw850ruIUJvonwZknrC42r1kba2YdkAEZ1Kl0m', 'Administrador de prueba');
 
 -- Alumnos (la función crea el usuario y el alumno en una sola transacción)
 SELECT public.fn_crear_alumno('alumno1@prestqr.test', '$2a$11$9b2uxYJVOgxZjJ7Zw850ruIUJvonwZknrC42r1kba2YdkAEZ1Kl0m', '2026-0001', 'Ana López Ruiz', 'Ingeniería en Software');

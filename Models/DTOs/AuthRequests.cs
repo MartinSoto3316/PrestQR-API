@@ -22,11 +22,23 @@ namespace PrestQR_API.Models.DTOs
         public string Email { get; set; } = string.Empty;
         public string Rol { get; set; } = string.Empty;
 
-        /// <summary>Nombre del alumno; los administradores no tienen nombre propio y se usa su email.</summary>
+        /// <summary>Nombre del alumno o del administrador (usuarios.nombre).</summary>
         public string Nombre { get; set; } = string.Empty;
 
         /// <summary>Solo viene cuando el rol es alumno.</summary>
         public int? AlumnoId { get; set; }
+    }
+
+    /// <summary>El usuario (admin o alumno) cambia su propia contraseña desde su perfil.</summary>
+    public class CambiarPasswordRequest
+    {
+        [Required(ErrorMessage = "La contraseña actual es obligatoria.")]
+        [StringLength(100, ErrorMessage = "La contraseña no puede tener más de 100 caracteres.")]
+        public string PasswordActual { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "La contraseña nueva es obligatoria.")]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "La contraseña nueva debe tener al menos 8 caracteres.")]
+        public string PasswordNueva { get; set; } = string.Empty;
     }
 
     public class LoginResponse
