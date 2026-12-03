@@ -6,11 +6,10 @@ namespace PrestQR_API.Repositories
 {
     public class UsuarioRepository : IUsuarioRepository
     {
-        // LEFT JOIN: los administradores no tienen fila en alumnos.
+        // LEFT JOIN: los administradores no tienen fila en alumnos. El nombre de ambos roles está en usuarios.
         private const string SelectUsuario = """
-            SELECT u.id, u.email, u.password_hash, u.rol, u.activo,
-                   a.id     AS alumno_id,
-                   a.nombre AS alumno_nombre
+            SELECT u.id, u.email, u.password_hash, u.rol, u.activo, u.nombre,
+                   a.id AS alumno_id
               FROM public.usuarios u
               LEFT JOIN public.alumnos a ON a.usuario_id = u.id
             """;
@@ -36,6 +35,14 @@ namespace PrestQR_API.Repositories
             return await conn.QuerySingleOrDefaultAsync<Usuario>(
                 $"{SelectUsuario} WHERE u.id = @Id",
                 new { Id = id });
+        }
+
+        public async Task CambiarPasswordAsync(int id, string passwordHash)
+        {
+            await using var conn = _dataSource.CreateConnection();
+            await conn.ExecuteAsync(
+                "UPDATE public.usuarios SET password_hash = @PasswordHash WHERE id = @Id",
+                new { Id = id, PasswordHash = passwordHash });
         }
     }
 }

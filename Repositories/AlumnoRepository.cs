@@ -7,7 +7,7 @@ namespace PrestQR_API.Repositories
     public class AlumnoRepository : IAlumnoRepository
     {
         private const string SelectAlumno = """
-            SELECT a.id, a.usuario_id, a.matricula, a.nombre, a.carrera, u.email, u.activo
+            SELECT a.id, a.usuario_id, a.matricula, u.nombre, a.carrera, u.email, u.activo
               FROM public.alumnos a
               JOIN public.usuarios u ON u.id = a.usuario_id
             """;
@@ -26,9 +26,9 @@ namespace PrestQR_API.Repositories
                 $"""
                 {SelectAlumno}
                  WHERE (@Buscar IS NULL
-                        OR a.nombre    ILIKE '%' || @Buscar || '%'
+                        OR u.nombre    ILIKE '%' || @Buscar || '%'
                         OR a.matricula ILIKE '%' || @Buscar || '%')
-                 ORDER BY a.nombre
+                 ORDER BY u.nombre
                 """,
                 new { Buscar = string.IsNullOrWhiteSpace(buscar) ? null : buscar.Trim() });
         }

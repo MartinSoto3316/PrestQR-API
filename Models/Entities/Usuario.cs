@@ -12,9 +12,11 @@ namespace PrestQR_API.Models.Entities
         public string Rol { get; set; } = string.Empty;
         public bool Activo { get; set; }
 
-        /// <summary>Solo tienen valor si el usuario es alumno.</summary>
+        /// <summary>Nombre de la persona (admin o alumno). Vive solo en usuarios.nombre.</summary>
+        public string Nombre { get; set; } = string.Empty;
+
+        /// <summary>Solo tiene valor si el usuario es alumno.</summary>
         public int? AlumnoId { get; set; }
-        public string? AlumnoNombre { get; set; }
     }
 
     public static class Roles

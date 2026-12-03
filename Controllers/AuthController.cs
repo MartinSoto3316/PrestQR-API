@@ -36,5 +36,18 @@ namespace PrestQR_API.Controllers
         {
             return Ok(await _authService.ObtenerSesionAsync(User.ObtenerUsuarioId()));
         }
+
+        /// <summary>
+        /// El usuario de la sesión (admin o alumno) cambia su propia contraseña.
+        /// Pide la actual para que nadie la cambie con un celular que se quedó con la sesión abierta.
+        /// El token actual sigue siendo válido.
+        /// </summary>
+        [Authorize]
+        [HttpPatch("password")]
+        public async Task<IActionResult> CambiarPassword(CambiarPasswordRequest request)
+        {
+            await _authService.CambiarPasswordAsync(User.ObtenerUsuarioId(), request);
+            return NoContent();
+        }
     }
 }

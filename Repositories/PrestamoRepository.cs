@@ -13,7 +13,7 @@ namespace PrestQR_API.Repositories
         private const string SelectPrestamo = $"""
             SELECT p.id,
                    p.equipo_id,  e.codigo_qr AS equipo_codigo_qr, e.nombre AS equipo_nombre,
-                   p.alumno_id,  a.matricula AS alumno_matricula, a.nombre AS alumno_nombre,
+                   p.alumno_id,  a.matricula AS alumno_matricula, ua.nombre AS alumno_nombre,
                    p.admin_id,
                    p.fecha_prestamo, p.fecha_limite, p.fecha_devolucion,
                    p.estado, p.observaciones,
@@ -21,6 +21,7 @@ namespace PrestQR_API.Repositories
               FROM public.prestamos p
               JOIN public.equipos e ON e.id = p.equipo_id
               JOIN public.alumnos a ON a.id = p.alumno_id
+              JOIN public.usuarios ua ON ua.id = a.usuario_id
             """;
 
         private readonly NpgsqlDataSource _dataSource;
