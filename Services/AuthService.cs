@@ -63,6 +63,29 @@ namespace PrestQR_API.Services
             return ASesion(usuario);
         }
 
+        public async Task CambiarPasswordAsync(int usuarioId, CambiarPasswordRequest request)
+        {
+            var usuario = await _usuarios.ObtenerPorIdAsync(usuarioId);
+
+            if (usuario is null || !usuario.Activo)
+            {
+                throw new NoAutorizadoException("La sesión ya no es válida. Inicia sesión de nuevo.");
+            }
+
+            // 400 y no 401: un 401 haría que la PWA cerrara la sesión por un simple error al escribir.
+            if (!PasswordCorrecta(request.PasswordActual, usuario.PasswordHash))
+            {
+                throw new ValidacionException("La contraseña actual no es correcta.");
+            }
+
+            if (request.PasswordActual == request.PasswordNueva)
+            {
+                throw new ValidacionException("La contraseña nueva debe ser distinta de la actual.");
+            }
+
+            await _usuarios.CambiarPasswordAsync(usuarioId, BCrypt.Net.BCrypt.HashPassword(request.PasswordNueva));
+        }
+
         // Un hash mal formado (por ejemplo, un texto puesto a mano en la BD) hace que BCrypt lance excepción;
         // se trata como contraseña incorrecta en vez de responder 500.
         private static bool PasswordCorrecta(string password, string passwordHash)
@@ -108,7 +131,7 @@ namespace PrestQR_API.Services
             UsuarioId = usuario.Id,
             Email = usuario.Email,
             Rol = usuario.Rol,
-            Nombre = usuario.AlumnoNombre ?? usuario.Email,
+            Nombre = usuario.Nombre,
             AlumnoId = usuario.AlumnoId
         };
     }

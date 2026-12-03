@@ -6,5 +6,6 @@ namespace PrestQR_API.Repositories
     {
         Task<Usuario?> ObtenerPorEmailAsync(string email);
         Task<Usuario?> ObtenerPorIdAsync(int id);
+        Task CambiarPasswordAsync(int id, string passwordHash);
     }
 }
