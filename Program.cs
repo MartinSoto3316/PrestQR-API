@@ -125,6 +125,7 @@ namespace PrestQR_API
             builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
             builder.Services.AddScoped<IEstadisticasRepository, EstadisticasRepository>();
             builder.Services.AddScoped<INotificacionRepository, NotificacionRepository>();
+            builder.Services.AddScoped<IFotoRepository, FotoRepository>();
 
             // Servicios (reglas de negocio)
             builder.Services.AddScoped<IAuthService, AuthService>();
@@ -133,6 +134,7 @@ namespace PrestQR_API
             builder.Services.AddScoped<IAlumnoService, AlumnoService>();
             builder.Services.AddScoped<IPrestamoService, PrestamoService>();
             builder.Services.AddScoped<INotificacionService, NotificacionService>();
+            builder.Services.AddScoped<IFotoService, FotoService>();
 
             var app = builder.Build();
 

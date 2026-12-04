@@ -37,7 +37,7 @@ Middleware/      Traducción de errores a respuestas ProblemDetails (400/401/404
 Exceptions/      Excepciones de negocio
 Data/            Configuración de Dapper (DateOnly)
 database/        schema.sql (tablas, restricciones, funciones), admin-perfil.sql, nombre-en-usuarios.sql,
-                 notificaciones.sql y seed.sql (datos de prueba)
+                 fotos.sql, notificaciones.sql y seed.sql (datos de prueba)
 scripts/         generar-hash.fsx (hash BCrypt para crear usuarios)
 .circleci/       Pipeline: build → imagen Docker → despliegue en Render
 ```
@@ -72,6 +72,7 @@ Crea las tablas, restricciones y funciones, y después carga los datos de prueba
 psql "postgresql://postgres:postgres@localhost:5432/prestqr" -f database/schema.sql
 psql "postgresql://postgres:postgres@localhost:5432/prestqr" -f database/admin-perfil.sql
 psql "postgresql://postgres:postgres@localhost:5432/prestqr" -f database/nombre-en-usuarios.sql
+psql "postgresql://postgres:postgres@localhost:5432/prestqr" -f database/fotos.sql
 psql "postgresql://postgres:postgres@localhost:5432/prestqr" -f database/seed.sql
 ```
 
@@ -80,7 +81,8 @@ psql "postgresql://postgres:postgres@localhost:5432/prestqr" -f database/seed.sq
 > **Base de datos que ya existía:** ejecuta los scripts que le falten, en orden: `admin-perfil.sql`
 > (agrega `usuarios.nombre` y `fn_crear_admin`) y `nombre-en-usuarios.sql` (mueve el nombre de los alumnos a
 > `usuarios` y quita `alumnos.nombre`). Despliega la API nueva **y en seguida** corre `nombre-en-usuarios.sql`:
-> la API anterior todavía lee `alumnos.nombre`.
+> la API anterior todavía lee `alumnos.nombre`. Después corre `fotos.sql` **antes** de desplegar la versión con
+> fotos: esa versión lee las tablas `fotos_equipo` y `fotos_usuario` al listar equipos, alumnos y al iniciar sesión.
 
 **Dónde vive cada dato de una persona:** `usuarios` guarda la cuenta y el nombre (de admins y alumnos);
 `alumnos` guarda solo lo propio del alumno (matrícula y carrera). La columna `rol` aparece también en
@@ -161,6 +163,28 @@ docker run -p 8080:8080 -e ConnectionStrings__PrestQR="<cadena>" -e Jwt__Clave="
 ```
 
 La API queda en http://localhost:8080.
+
+## Fotos de equipos y perfiles
+
+Las fotos se guardan **en PostgreSQL** (`bytea`, tablas `fotos_equipo` y `fotos_usuario`), no en disco:
+el disco de Render gratis se borra en cada deploy. La PWA reduce y comprime cada foto antes de subirla
+(foto de hasta 800 px y miniatura de hasta 160 px, en WebP o JPEG), así que cada una pesa decenas de KB.
+
+- **Equipos:** el admin toma la foto con la cámara o la elige de la galería, al dar de alta el equipo o desde su detalle.
+- **Perfiles:** cada usuario sube la suya desde **Perfil**; el admin puede revisar, reemplazar o quitar la de un alumno
+  desde el detalle del alumno (por ejemplo, si no permite identificarlo).
+- La API decide el formato por los primeros bytes del archivo (JPEG, PNG o WebP), no por lo que diga el navegador,
+  y rechaza fotos de más de 1 MB o miniaturas de más de 256 KB.
+- Las fotos **no tienen URL pública**: se piden con el token. Equipos, alumnos y la sesión traen `fotoActualizadaEn`
+  (null si no hay foto); la PWA la agrega a la URL (`?v=`) para que, al cambiar la foto, no se muestre la anterior desde la caché.
+
+| Endpoint | Rol | Uso |
+|---|---|---|
+| `GET /api/equipos/{id}/foto[?miniatura=true]` | admin | Foto del equipo |
+| `PUT /api/equipos/{id}/foto` | admin | Crea o reemplaza (multipart: `foto` y `miniatura`) |
+| `DELETE /api/equipos/{id}/foto` | admin | Quita la foto |
+| `GET / PUT / DELETE /api/alumnos/{id}/foto` | admin | Foto de perfil de un alumno |
+| `GET / PUT / DELETE /api/auth/foto` | cualquiera con sesión | Foto de perfil propia |
 
 ## Notificaciones push
 

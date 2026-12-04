@@ -7,7 +7,8 @@ namespace PrestQR_API.Repositories
     public class EquipoRepository : IEquipoRepository
     {
         private const string SelectEquipo = """
-            SELECT id, codigo_qr, nombre, modelo, estado, creado_en
+            SELECT id, codigo_qr, nombre, modelo, estado, creado_en,
+                   (SELECT f.actualizada_en FROM public.fotos_equipo f WHERE f.equipo_id = equipos.id) AS foto_actualizada_en
               FROM public.equipos
             """;
 

@@ -15,10 +15,12 @@ namespace PrestQR_API.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly IFotoService _fotoService;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, IFotoService fotoService)
         {
             _authService = authService;
+            _fotoService = fotoService;
         }
 
         /// <summary>Valida email y contraseña y devuelve el token con los datos del usuario.</summary>
@@ -47,6 +49,31 @@ namespace PrestQR_API.Controllers
         public async Task<IActionResult> CambiarPassword(CambiarPasswordRequest request)
         {
             await _authService.CambiarPasswordAsync(User.ObtenerUsuarioId(), request);
+            return NoContent();
+        }
+
+        /// <summary>Foto de perfil del usuario de la sesión (admin o alumno).</summary>
+        [Authorize]
+        [HttpGet("foto")]
+        public async Task<IActionResult> ObtenerFoto([FromQuery] bool miniatura = false)
+        {
+            return this.Imagen(await _fotoService.ObtenerUsuarioAsync(User.ObtenerUsuarioId(), miniatura));
+        }
+
+        /// <summary>Crea o reemplaza la foto de perfil propia (multipart/form-data con "foto" y "miniatura").</summary>
+        [Authorize]
+        [HttpPut("foto")]
+        [RequestSizeLimit(FotoResultados.MaxBytesPeticion)]
+        public async Task<ActionResult<FotoGuardadaResponse>> GuardarFoto([FromForm] SubirFotoRequest request)
+        {
+            return Ok(await _fotoService.GuardarUsuarioAsync(User.ObtenerUsuarioId(), request));
+        }
+
+        [Authorize]
+        [HttpDelete("foto")]
+        public async Task<IActionResult> EliminarFoto()
+        {
+            await _fotoService.EliminarUsuarioAsync(User.ObtenerUsuarioId());
             return NoContent();
         }
     }

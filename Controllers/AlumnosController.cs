@@ -12,10 +12,12 @@ namespace PrestQR_API.Controllers
     public class AlumnosController : ControllerBase
     {
         private readonly IAlumnoService _alumnoService;
+        private readonly IFotoService _fotoService;
 
-        public AlumnosController(IAlumnoService alumnoService)
+        public AlumnosController(IAlumnoService alumnoService, IFotoService fotoService)
         {
             _alumnoService = alumnoService;
+            _fotoService = fotoService;
         }
 
         /// <summary>Lista los alumnos. Búsqueda opcional por nombre o matrícula: ?buscar=soto</summary>
@@ -63,6 +65,28 @@ namespace PrestQR_API.Controllers
         public async Task<IActionResult> RestablecerPassword(int id, RestablecerPasswordRequest request)
         {
             await _alumnoService.RestablecerPasswordAsync(id, request.Password);
+            return NoContent();
+        }
+
+        /// <summary>Foto de perfil del alumno. El alumno puede cambiarla desde su perfil; el admin la revisa, reemplaza o quita aquí.</summary>
+        [HttpGet("{id:int}/foto")]
+        public async Task<IActionResult> ObtenerFoto(int id, [FromQuery] bool miniatura = false)
+        {
+            return this.Imagen(await _fotoService.ObtenerAlumnoAsync(id, miniatura));
+        }
+
+        [HttpPut("{id:int}/foto")]
+        [RequestSizeLimit(FotoResultados.MaxBytesPeticion)]
+        public async Task<ActionResult<FotoGuardadaResponse>> GuardarFoto(int id, [FromForm] SubirFotoRequest request)
+        {
+            return Ok(await _fotoService.GuardarAlumnoAsync(id, request));
+        }
+
+        /// <summary>Quita la foto del alumno (por ejemplo, si no es apropiada o no permite identificarlo).</summary>
+        [HttpDelete("{id:int}/foto")]
+        public async Task<IActionResult> EliminarFoto(int id)
+        {
+            await _fotoService.EliminarAlumnoAsync(id);
             return NoContent();
         }
     }

@@ -10,5 +10,8 @@ namespace PrestQR_API.Models.Entities
         public string? Carrera { get; set; }
         public string Email { get; set; } = string.Empty;
         public bool Activo { get; set; }
+
+        /// <summary>Fecha de la foto de perfil actual; null si no tiene foto.</summary>
+        public DateTime? FotoActualizadaEn { get; set; }
     }
 }
