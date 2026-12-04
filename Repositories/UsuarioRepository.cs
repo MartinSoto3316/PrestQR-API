@@ -9,9 +9,11 @@ namespace PrestQR_API.Repositories
         // LEFT JOIN: los administradores no tienen fila en alumnos. El nombre de ambos roles está en usuarios.
         private const string SelectUsuario = """
             SELECT u.id, u.email, u.password_hash, u.rol, u.activo, u.nombre,
-                   a.id AS alumno_id
+                   a.id AS alumno_id,
+                   fu.actualizada_en AS foto_actualizada_en
               FROM public.usuarios u
               LEFT JOIN public.alumnos a ON a.usuario_id = u.id
+              LEFT JOIN public.fotos_usuario fu ON fu.usuario_id = u.id
             """;
 
         private readonly NpgsqlDataSource _dataSource;

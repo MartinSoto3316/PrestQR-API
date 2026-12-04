@@ -7,9 +7,11 @@ namespace PrestQR_API.Repositories
     public class AlumnoRepository : IAlumnoRepository
     {
         private const string SelectAlumno = """
-            SELECT a.id, a.usuario_id, a.matricula, u.nombre, a.carrera, u.email, u.activo
+            SELECT a.id, a.usuario_id, a.matricula, u.nombre, a.carrera, u.email, u.activo,
+                   fu.actualizada_en AS foto_actualizada_en
               FROM public.alumnos a
               JOIN public.usuarios u ON u.id = a.usuario_id
+              LEFT JOIN public.fotos_usuario fu ON fu.usuario_id = u.id
             """;
 
         private readonly NpgsqlDataSource _dataSource;

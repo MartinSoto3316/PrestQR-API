@@ -132,6 +132,7 @@ namespace PrestQR_API.Services
             Email = usuario.Email,
             Rol = usuario.Rol,
             Nombre = usuario.Nombre,
+            FotoActualizadaEn = usuario.FotoActualizadaEn,
             AlumnoId = usuario.AlumnoId
         };
     }
