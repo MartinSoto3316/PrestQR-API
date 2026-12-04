@@ -19,7 +19,7 @@ namespace PrestQR_API.Controllers
         public static FileContentResult Imagen(this ControllerBase controlador, Foto foto)
         {
             controlador.Response.Headers.CacheControl = "private, max-age=86400";
-            return controlador.File(foto.Contenido, foto.TipoMime, lastModified: foto.ActualizadaEn, entityTag: null);
+            return controlador.File(foto.Contenido, foto.TipoMime);
         }
     }
 }
