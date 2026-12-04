@@ -108,30 +108,38 @@ namespace PrestQR_API
             builder.Services.AddScoped<IAlumnoService, AlumnoService>();
             builder.Services.AddScoped<IPrestamoService, PrestamoService>();
 
-            var app = builder.Build();
+         var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
-            app.UseExceptionHandler();
+        // Trazas y logs por petición. Va primero para que el TraceId quede
+        // en el scope cuando el manejador de excepciones registre errores.
+        app.UseMiddleware<RequestLoggingMiddleware>();
 
-            if (app.Environment.IsDevelopment())
-            {
-                app.MapOpenApi();
+        app.UseExceptionHandler();
 
-                // Página para probar los endpoints: http://localhost:5279/swagger
-                app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "PrestQR API"));
-            }
-
-            app.UseHttpsRedirection();
-
-            app.UseCors();
-
-            // Primero se identifica al usuario (token) y después se revisa su rol.
-            app.UseAuthentication();
-            app.UseAuthorization();
-
-            app.MapControllers();
-
-            app.Run();
+        if (app.Environment.IsDevelopment())
+        {
+            app.MapOpenApi();
+            app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "PrestQR API"));
         }
-    }
-}
+
+        app.UseHttpsRedirection();
+        app.UseCors();
+        app.UseAuthentication();
+        app.UseAuthorization();
+
+        // Endpoint de salud para monitoreo de disponibilidad
+        app.MapGet("/health", () => Results.Ok(new
+        {
+            status = "ok",
+            timestamp = DateTime.UtcNow,
+            service = "PrestQR-API"
+        }));
+
+        app.MapControllers();
+
+        app.Run();
+                }
+            }
+        }
+
+
