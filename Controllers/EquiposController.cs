@@ -12,10 +12,12 @@ namespace PrestQR_API.Controllers
     public class EquiposController : ControllerBase
     {
         private readonly IEquipoService _equipoService;
+        private readonly IFotoService _fotoService;
 
-        public EquiposController(IEquipoService equipoService)
+        public EquiposController(IEquipoService equipoService, IFotoService fotoService)
         {
             _equipoService = equipoService;
+            _fotoService = fotoService;
         }
 
         /// <summary>Lista los equipos. Filtro opcional: ?estado=disponible|prestado</summary>
@@ -55,6 +57,28 @@ namespace PrestQR_API.Controllers
         public async Task<IActionResult> Eliminar(int id)
         {
             await _equipoService.EliminarAsync(id);
+            return NoContent();
+        }
+
+        /// <summary>Foto del equipo. ?miniatura=true devuelve la versión chica para las listas.</summary>
+        [HttpGet("{id:int}/foto")]
+        public async Task<IActionResult> ObtenerFoto(int id, [FromQuery] bool miniatura = false)
+        {
+            return this.Imagen(await _fotoService.ObtenerEquipoAsync(id, miniatura));
+        }
+
+        /// <summary>Crea o reemplaza la foto del equipo (multipart/form-data con "foto" y "miniatura").</summary>
+        [HttpPut("{id:int}/foto")]
+        [RequestSizeLimit(FotoResultados.MaxBytesPeticion)]
+        public async Task<ActionResult<FotoGuardadaResponse>> GuardarFoto(int id, [FromForm] SubirFotoRequest request)
+        {
+            return Ok(await _fotoService.GuardarEquipoAsync(id, request));
+        }
+
+        [HttpDelete("{id:int}/foto")]
+        public async Task<IActionResult> EliminarFoto(int id)
+        {
+            await _fotoService.EliminarEquipoAsync(id);
             return NoContent();
         }
     }

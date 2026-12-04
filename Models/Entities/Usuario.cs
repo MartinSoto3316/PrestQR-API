@@ -15,6 +15,9 @@ namespace PrestQR_API.Models.Entities
         /// <summary>Nombre de la persona (admin o alumno). Vive solo en usuarios.nombre.</summary>
         public string Nombre { get; set; } = string.Empty;
 
+        /// <summary>Fecha de la foto de perfil actual; null si no tiene foto.</summary>
+        public DateTime? FotoActualizadaEn { get; set; }
+
         /// <summary>Solo tiene valor si el usuario es alumno.</summary>
         public int? AlumnoId { get; set; }
     }

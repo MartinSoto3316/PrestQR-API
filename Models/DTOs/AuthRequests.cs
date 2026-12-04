@@ -25,6 +25,9 @@ namespace PrestQR_API.Models.DTOs
         /// <summary>Nombre del alumno o del administrador (usuarios.nombre).</summary>
         public string Nombre { get; set; } = string.Empty;
 
+        /// <summary>Fecha de la foto de perfil (GET /api/auth/foto?v=...); null si no tiene foto.</summary>
+        public DateTime? FotoActualizadaEn { get; set; }
+
         /// <summary>Solo viene cuando el rol es alumno.</summary>
         public int? AlumnoId { get; set; }
     }
