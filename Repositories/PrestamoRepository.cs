@@ -77,12 +77,35 @@ namespace PrestQR_API.Repositories
                 });
         }
 
-        public async Task RegistrarDevolucionAsync(int prestamoId)
+        /// <summary>
+        /// fn_registrar_devolucion valida el préstamo y lo cierra con now(). Si la app manda la hora real
+        /// (devolución hecha sin conexión), se corrige en la misma transacción: se guardan las dos cosas o ninguna.
+        /// La hora se acota entre la fecha del préstamo y now(), por si el reloj del celular está mal:
+        /// nunca queda en el futuro ni rompe ck_fecha_devolucion.
+        /// </summary>
+        public async Task RegistrarDevolucionAsync(int prestamoId, DateTime? fechaDevolucionUtc = null)
         {
-            await using var conn = _dataSource.CreateConnection();
+            await using var conn = await _dataSource.OpenConnectionAsync();
+            await using var tx = await conn.BeginTransactionAsync();
+
             await conn.ExecuteAsync(
                 "SELECT public.fn_registrar_devolucion(@PrestamoId)",
-                new { PrestamoId = prestamoId });
+                new { PrestamoId = prestamoId },
+                tx);
+
+            if (fechaDevolucionUtc is not null)
+            {
+                await conn.ExecuteAsync(
+                    """
+                    UPDATE public.prestamos
+                       SET fecha_devolucion = GREATEST(fecha_prestamo, LEAST(@Fecha, now()))
+                     WHERE id = @PrestamoId
+                    """,
+                    new { PrestamoId = prestamoId, Fecha = DateTime.SpecifyKind(fechaDevolucionUtc.Value, DateTimeKind.Utc) },
+                    tx);
+            }
+
+            await tx.CommitAsync();
         }
     }
 }

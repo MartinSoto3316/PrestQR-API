@@ -8,6 +8,6 @@ namespace PrestQR_API.Services
         Task<IEnumerable<Prestamo>> ListarAsync(PrestamoFiltro filtro);
         Task<Prestamo> ObtenerAsync(int id);
         Task<Prestamo> RegistrarAsync(CrearPrestamoRequest request, int adminId);
-        Task<Prestamo> RegistrarDevolucionAsync(int id);
+        Task<Prestamo> RegistrarDevolucionAsync(int id, DateTimeOffset? fechaDevolucion = null);
     }
 }

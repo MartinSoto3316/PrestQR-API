@@ -52,9 +52,9 @@ namespace PrestQR_API.Services
             return prestamo;
         }
 
-        public async Task<Prestamo> RegistrarDevolucionAsync(int id)
+        public async Task<Prestamo> RegistrarDevolucionAsync(int id, DateTimeOffset? fechaDevolucion = null)
         {
-            await _prestamos.RegistrarDevolucionAsync(id);
+            await _prestamos.RegistrarDevolucionAsync(id, fechaDevolucion?.UtcDateTime);
 
             var prestamo = await ObtenerAsync(id);
             await _notificaciones.AvisarDevolucionAsync(prestamo);

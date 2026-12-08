@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using PrestQR_API.Auth;
 using PrestQR_API.Models.DTOs;
 using PrestQR_API.Models.Entities;
@@ -47,11 +48,16 @@ namespace PrestQR_API.Controllers
             return CreatedAtAction(nameof(ObtenerPorId), new { id = prestamo.Id }, prestamo);
         }
 
-        /// <summary>Registra la devolución. Préstamo: activo → completado. Equipo: prestado → disponible.</summary>
+        /// <summary>
+        /// Registra la devolución. Préstamo: activo → completado. Equipo: prestado → disponible.
+        /// El cuerpo es opcional: { "fechaDevolucion": "..." } solo lo manda la app para devoluciones hechas sin conexión.
+        /// </summary>
         [HttpPost("{id:int}/devolucion")]
-        public async Task<ActionResult<Prestamo>> RegistrarDevolucion(int id)
+        public async Task<ActionResult<Prestamo>> RegistrarDevolucion(
+            int id,
+            [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RegistrarDevolucionRequest? request)
         {
-            return Ok(await _prestamoService.RegistrarDevolucionAsync(id));
+            return Ok(await _prestamoService.RegistrarDevolucionAsync(id, request?.FechaDevolucion));
         }
     }
 }
