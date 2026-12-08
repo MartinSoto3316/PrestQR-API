@@ -9,6 +9,6 @@ namespace PrestQR_API.Repositories
         Task<Prestamo?> ObtenerPorIdAsync(int id);
         Task<Prestamo?> ObtenerActivoPorEquipoAsync(int equipoId);
         Task<int> RegistrarAsync(int equipoId, int alumnoId, int adminId, DateOnly fechaLimite, string? observaciones);
-        Task RegistrarDevolucionAsync(int prestamoId);
+        Task RegistrarDevolucionAsync(int prestamoId, DateTime? fechaDevolucionUtc = null);
     }
 }
